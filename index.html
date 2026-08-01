@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flashlight</title>
+
+<style>
+body{
+    margin:0;
+    background:#111;
+    color:white;
+    font-family:Arial,Helvetica,sans-serif;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    flex-direction:column;
+}
+
+button{
+    width:220px;
+    height:220px;
+    border-radius:50%;
+    border:none;
+    font-size:30px;
+    cursor:pointer;
+    background:#444;
+    color:white;
+    transition:.2s;
+}
+
+button.on{
+    background:#ffd54a;
+    color:black;
+    box-shadow:0 0 50px #ffd54a;
+}
+
+#status{
+    margin-top:30px;
+    font-size:18px;
+    text-align:center;
+}
+</style>
+</head>
+<body>
+
+<button id="toggle">🔦</button>
+
+<div id="status">
+Ready
+</div>
+
+<script>
+
+let stream;
+let track;
+let flashlightOn = false;
+
+const button = document.getElementById("toggle");
+const status = document.getElementById("status");
+
+button.onclick = async () => {
+
+    try{
+
+        if(!track){
+
+            stream = await navigator.mediaDevices.getUserMedia({
+                video:{
+                    facingMode:{
+                        ideal:"environment"
+                    }
+                }
+            });
+
+            track = stream.getVideoTracks()[0];
+
+            const capabilities = track.getCapabilities();
+
+            if(!capabilities.torch){
+                status.innerText = "This device/browser doesn't support flashlight.";
+                return;
+            }
+
+        }
+
+        flashlightOn = !flashlightOn;
+
+        await track.applyConstraints({
+            advanced:[
+                { torch:flashlightOn }
+            ]
+        });
+
+        button.classList.toggle("on", flashlightOn);
+
+        status.innerText = flashlightOn
+            ? "Flashlight ON"
+            : "Flashlight OFF";
+
+    }catch(err){
+
+        console.error(err);
+
+        status.innerText =
+        "Error: " + err.message;
+
+    }
+
+};
+
+</script>
+
+</body>
+</html>
