@@ -59,6 +59,7 @@
     border-radius:50%;
     border:1px solid #2a2a2e;
     transition:all .35s ease;
+    pointer-events:none;
   }
 
   .ring.on::before{
@@ -261,16 +262,39 @@ const button   = document.getElementById("toggle");
 const status   = document.getElementById("status");
 const ring     = document.getElementById("ring");
 
+// Immediate environment check, before any click
+window.addEventListener("DOMContentLoaded", () => {
+  if (!window.isSecureContext) {
+    status.innerText = "⚠️ Not a secure context (open via https:// or localhost, not file://)";
+  } else if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    status.innerText = "⚠️ Camera API unavailable in this browser.";
+  }
+});
+
 button.onclick = async () => {
+  console.log("Button clicked. flashlightOn =", flashlightOn, "track =", track);
   try {
     if (!track) {
+      status.innerText = "Requesting camera permission…";
+
+      if (!window.isSecureContext) {
+        status.innerText = "⚠️ Camera blocked: open this file via http(s):// not file://";
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        status.innerText = "⚠️ This browser doesn't support camera access.";
+        return;
+      }
+
       stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: { ideal: "environment" } }
       });
       track = stream.getVideoTracks()[0];
       const caps = track.getCapabilities();
+      console.log("Track capabilities:", caps);
+
       if (!caps.torch) {
-        status.innerText = "Flashlight not supported on this device.";
+        status.innerText = "⚠️ This camera/browser doesn't expose torch control (common on desktop & iOS).";
         return;
       }
     }
@@ -286,7 +310,8 @@ button.onclick = async () => {
       showSubscription();
     }
   } catch (err) {
-    status.innerText = err.message;
+    console.error("Flashlight error:", err);
+    status.innerText = "⚠️ " + err.name + ": " + err.message;
   }
 };
 
