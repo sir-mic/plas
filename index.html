@@ -3,240 +3,360 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Flashlight</title>
+<title>Flashlight Pro</title>
 
 <style>
-body{
+  :root{
+    --bg:#0b0b0d;
+    --bg2:#151517;
+    --accent:#ffd54a;
+    --accent2:#ffb300;
+    --text:#f2f2f2;
+    --muted:#9a9a9f;
+    --danger:#ff5a5a;
+  }
+
+  *{ box-sizing:border-box; }
+
+  body{
     margin:0;
-    background:#111;
-    color:white;
-    font-family:Arial,Helvetica,sans-serif;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 50% 0%, #1c1c1f 0%, var(--bg) 60%);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
     display:flex;
     justify-content:center;
     align-items:center;
-    height:100vh;
     flex-direction:column;
-}
+    overflow:hidden;
+  }
 
-button{
-    width:220px;
-    height:220px;
+  .brand{
+    position:absolute;
+    top:28px;
+    font-size:14px;
+    letter-spacing:3px;
+    color:var(--muted);
+    text-transform:uppercase;
+  }
+
+  .brand b{ color:var(--accent); font-weight:700; }
+
+  .ring{
+    position:relative;
+    width:260px;
+    height:260px;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+  }
+
+  .ring::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    border-radius:50%;
+    border:1px solid #2a2a2e;
+    transition:all .35s ease;
+  }
+
+  .ring.on::before{
+    border-color:var(--accent);
+    box-shadow:0 0 60px 10px rgba(255,213,74,.35);
+  }
+
+  button#toggle{
+    width:210px;
+    height:210px;
     border-radius:50%;
     border:none;
-    font-size:30px;
+    font-size:54px;
     cursor:pointer;
-    background:#444;
+    background:linear-gradient(160deg,#3a3a3d,#232326);
     color:white;
-    transition:.2s;
-}
+    box-shadow:
+      inset 0 2px 4px rgba(255,255,255,.08),
+      0 10px 30px rgba(0,0,0,.5);
+    transition:all .25s ease;
+  }
 
-button.on{
-    background:#ffd54a;
-    color:black;
-    box-shadow:0 0 50px #ffd54a;
-}
+  button#toggle:active{ transform:scale(.96); }
 
-#status{
-    margin-top:30px;
-    font-size:18px;
+  button#toggle.on{
+    background:radial-gradient(circle at 35% 30%, #fff3c4, var(--accent) 60%, var(--accent2) 100%);
+    color:#111;
+    box-shadow:
+      0 0 40px 6px rgba(255,213,74,.65),
+      0 0 100px 20px rgba(255,213,74,.25);
+  }
+
+  #status{
+    margin-top:34px;
+    font-size:15px;
+    letter-spacing:.5px;
+    color:var(--muted);
     text-align:center;
-}
-</style>
-</head>
-<body>
+    min-height:20px;
+  }
 
-<button id="toggle">🔦</button>
+  #status.on{ color:var(--accent); }
 
-<div id="status">
-Ready
-</div>
+  /* ---------- Modal ---------- */
 
-<script>
-
-let stream;
-let track;
-let flashlightOn = false;
-
-const button = document.getElementById("toggle");
-const status = document.getElementById("status");
-
-async function turnOffFlashlight(){
-
-    flashlightOn = false;
-
-    await track.applyConstraints({
-        advanced:[
-            {torch:false}
-        ]
-    });
-
-    button.classList.remove("on");
-    status.innerText = "Flashlight OFF";
-
-}
-
-button.onclick = async ()=>{
-
-    try{
-
-        if(!track){
-
-            stream = await navigator.mediaDevices.getUserMedia({
-                video:{
-                    facingMode:{
-                        ideal:"environment"
-                    }
-                }
-            });
-
-            track = stream.getVideoTracks()[0];
-
-            const caps = track.getCapabilities();
-
-            if(!caps.torch){
-                status.innerText = "Flashlight not supported.";
-                return;
-            }
-
-        }
-
-        if(!flashlightOn){
-
-            flashlightOn = true;
-
-            await track.applyConstraints({
-                advanced:[
-                    {torch:true}
-                ]
-            });
-
-            button.classList.add("on");
-            status.innerText = "Flashlight ON";
-
-        }else{
-
-            showSubscription();
-
-        }
-
-    }catch(err){
-
-        status.innerText = err.message;
-
-    }
-
-};
-
-function showSubscription(){
-
-    const modal = document.createElement("div");
-
-    modal.style = `
+  .overlay{
     position:fixed;
     inset:0;
-    background:rgba(0,0,0,.7);
+    background:rgba(0,0,0,.78);
+    backdrop-filter:blur(6px);
     display:flex;
     justify-content:center;
     align-items:center;
     z-index:9999;
-    `;
+    animation:fadeIn .25s ease;
+  }
 
-    modal.innerHTML = `
-    <div style="
-        width:90%;
-        max-width:380px;
-        background:#1d1d1d;
-        color:white;
-        border-radius:18px;
-        padding:25px;
-        font-family:Arial;
-        text-align:center;
-        box-shadow:0 20px 60px rgba(0,0,0,.5);
-    ">
+  @keyframes fadeIn{ from{opacity:0} to{opacity:1} }
 
-        <h2 style="margin-top:0">
-        Flashlight Pro™
-        </h2>
+  .card{
+    width:90%;
+    max-width:400px;
+    background:linear-gradient(160deg,#1c1c1f,#111113);
+    border:1px solid #2b2b2f;
+    color:white;
+    border-radius:22px;
+    padding:30px 28px;
+    text-align:center;
+    box-shadow:0 30px 80px rgba(0,0,0,.6);
+    position:relative;
+    animation:pop .3s cubic-bezier(.34,1.56,.64,1);
+  }
 
-        <p style="opacity:.85">
+  @keyframes pop{
+    from{ transform:scale(.85); opacity:0; }
+    to{ transform:scale(1); opacity:1; }
+  }
 
-        Turning OFF your flashlight is part of our premium experience.
+  .fake-close{
+    position:absolute;
+    top:16px;
+    right:18px;
+    width:30px;
+    height:30px;
+    border-radius:50%;
+    border:1px solid #333;
+    background:#1a1a1c;
+    color:var(--muted);
+    font-size:16px;
+    cursor:pointer;
+    line-height:1;
+  }
 
-        </p>
+  .badge{
+    display:inline-block;
+    background:rgba(255,213,74,.12);
+    color:var(--accent);
+    font-size:11px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    padding:5px 12px;
+    border-radius:20px;
+    margin-bottom:14px;
+  }
 
-        <div style="
-        background:#2d2d2d;
-        padding:15px;
-        border-radius:12px;
-        margin:20px 0;
-        text-align:left;
-        ">
+  .card h2{ margin:0 0 8px; font-size:22px; }
 
-        ✔ Unlimited Flashlight Shutdowns<br>
-        ✔ Priority Darkness Delivery<br>
-        ✔ Cloud-Synced Illumination<br>
-        ✔ AI Powered Photon Management
+  .card p.sub{ margin:0 0 20px; color:var(--muted); font-size:14px; line-height:1.5; }
 
-        </div>
+  .features{
+    background:#1a1a1d;
+    border:1px solid #262629;
+    padding:16px 18px;
+    border-radius:14px;
+    margin:0 0 22px;
+    text-align:left;
+    font-size:14px;
+    line-height:2;
+    color:#d8d8d8;
+  }
 
-        <h1 style="margin:10px 0">
-        ₱120<span style="font-size:18px">/month</span>
-        </h1>
+  .features span{ color:var(--accent); margin-right:8px; }
 
-        <button id="subscribeBtn"
-        style="
-        width:100%;
-        padding:14px;
-        border:none;
-        border-radius:10px;
-        background:#ffcc00;
-        font-size:18px;
-        cursor:pointer;
-        margin-bottom:10px;
-        ">
-        Subscribe
-        </button>
+  .price{
+    font-size:34px;
+    font-weight:700;
+    margin:0 0 4px;
+  }
 
-        <button id="laterBtn"
-        style="
-        width:100%;
-        padding:12px;
-        border:none;
-        border-radius:10px;
-        background:#444;
-        color:white;
-        cursor:pointer;
-        ">
-        Maybe Later
-        </button>
+  .price small{ font-size:15px; color:var(--muted); font-weight:400; }
 
+  .price-note{
+    font-size:12px;
+    color:var(--muted);
+    margin-bottom:22px;
+  }
+
+  .btn{
+    width:100%;
+    padding:15px;
+    border:none;
+    border-radius:12px;
+    font-size:16px;
+    font-weight:600;
+    cursor:pointer;
+    margin-bottom:10px;
+    transition:transform .15s ease, opacity .15s ease;
+  }
+
+  .btn:active{ transform:scale(.98); }
+
+  .btn-primary{
+    background:linear-gradient(160deg,#ffe07a,var(--accent2));
+    color:#141414;
+  }
+
+  .btn-ghost{
+    background:transparent;
+    color:var(--muted);
+    border:1px solid #2c2c30;
+  }
+
+  .btn-ghost:hover{ color:#ccc; border-color:#3a3a3e; }
+
+  .fine{
+    font-size:11px;
+    color:#5a5a5e;
+    margin-top:14px;
+    line-height:1.5;
+  }
+
+  .shake{
+    animation:shake .35s;
+  }
+
+  @keyframes shake{
+    0%,100%{ transform:translateX(0); }
+    20%{ transform:translateX(-8px); }
+    40%{ transform:translateX(8px); }
+    60%{ transform:translateX(-6px); }
+    80%{ transform:translateX(6px); }
+  }
+</style>
+</head>
+<body>
+
+<div class="brand">🔦 <b>Flashlight</b> Pro</div>
+
+<div class="ring" id="ring">
+  <button id="toggle">🔦</button>
+</div>
+
+<div id="status">Tap to turn on</div>
+
+<script>
+let stream, track;
+let flashlightOn = false;
+
+const button   = document.getElementById("toggle");
+const status   = document.getElementById("status");
+const ring     = document.getElementById("ring");
+
+button.onclick = async () => {
+  try {
+    if (!track) {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" } }
+      });
+      track = stream.getVideoTracks()[0];
+      const caps = track.getCapabilities();
+      if (!caps.torch) {
+        status.innerText = "Flashlight not supported on this device.";
+        return;
+      }
+    }
+
+    if (!flashlightOn) {
+      flashlightOn = true;
+      await track.applyConstraints({ advanced: [{ torch: true }] });
+      button.classList.add("on");
+      ring.classList.add("on");
+      status.classList.add("on");
+      status.innerText = "Flashlight ON";
+    } else {
+      showSubscription();
+    }
+  } catch (err) {
+    status.innerText = err.message;
+  }
+};
+
+function showSubscription() {
+  const overlay = document.createElement("div");
+  overlay.className = "overlay";
+
+  overlay.innerHTML = `
+    <div class="card" id="card">
+      <div class="fake-close" id="fakeClose">✕</div>
+      <div class="badge">Premium Required</div>
+      <h2>Turning off requires Pro</h2>
+      <p class="sub">You've unlocked unlimited <em>ON</em>. To turn your flashlight
+      back <b>OFF</b>, you'll need Flashlight&nbsp;Pro™.</p>
+
+      <div class="features">
+        <div><span>✔</span>Unlimited Flashlight Shutdowns</div>
+        <div><span>✔</span>Priority Darkness Delivery</div>
+        <div><span>✔</span>Cloud-Synced Illumination</div>
+        <div><span>✔</span>AI-Powered Photon Management</div>
+      </div>
+
+      <div class="price">₱120<small>/month</small></div>
+      <div class="price-note">Cancel anytime. (You can't.)</div>
+
+      <button class="btn btn-primary" id="subscribeBtn">Subscribe & Go Dark</button>
+      <button class="btn btn-ghost" id="laterBtn">Maybe Later</button>
+
+      <div class="fine">
+        By tapping Subscribe you agree to nothing, because this isn't real.
+        This flashlight is just going to stay on. Sorry.
+      </div>
     </div>
-    `;
+  `;
 
-    document.body.appendChild(modal);
+  document.body.appendChild(overlay);
 
-    document.getElementById("subscribeBtn").onclick = ()=>{
+  const card = overlay.querySelector("#card");
 
-        alert("😂 Nice try.\nNo subscriptions here.");
+  // No way out: backdrop click does nothing but shake the card
+  overlay.addEventListener("mousedown", (e) => {
+    if (e.target === overlay) rejectClose(card);
+  });
 
-    };
+  // Escape key does nothing but shake
+  const escHandler = (e) => {
+    if (e.key === "Escape") rejectClose(card);
+  };
+  document.addEventListener("keydown", escHandler);
 
-    document.getElementById("laterBtn").onclick = async ()=>{
+  // "X" button is fake — mocks you instead of closing
+  overlay.querySelector("#fakeClose").onclick = () => {
+    rejectClose(card);
+    status.innerText = "That '✕' was decorative.";
+  };
 
-        modal.remove();
+  overlay.querySelector("#subscribeBtn").onclick = () => {
+    alert("😂 Nice try.\nNo real subscriptions here — this is just a prank page.");
+  };
 
-        status.innerText = "Just kidding 😂";
-
-        setTimeout(async()=>{
-
-            await turnOffFlashlight();
-
-        },1200);
-
-    };
-
+  overlay.querySelector("#laterBtn").onclick = () => {
+    rejectClose(card);
+  };
 }
 
+function rejectClose(card) {
+  card.classList.remove("shake");
+  void card.offsetWidth; // restart animation
+  card.classList.add("shake");
+}
 </script>
 
 </body>
