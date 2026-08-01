@@ -1,56 +1,3 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Flashlight</title>
-
-<style>
-body{
-    margin:0;
-    background:#111;
-    color:white;
-    font-family:Arial,Helvetica,sans-serif;
-    display:flex;
-    justify-content:center;
-    align-items:center;
-    height:100vh;
-    flex-direction:column;
-}
-
-button{
-    width:220px;
-    height:220px;
-    border-radius:50%;
-    border:none;
-    font-size:30px;
-    cursor:pointer;
-    background:#444;
-    color:white;
-    transition:.2s;
-}
-
-button.on{
-    background:#ffd54a;
-    color:black;
-    box-shadow:0 0 50px #ffd54a;
-}
-
-#status{
-    margin-top:30px;
-    font-size:18px;
-    text-align:center;
-}
-</style>
-</head>
-<body>
-
-<button id="toggle">🔦</button>
-
-<div id="status">
-Ready
-</div>
-
 <script>
 
 let stream;
@@ -60,7 +7,22 @@ let flashlightOn = false;
 const button = document.getElementById("toggle");
 const status = document.getElementById("status");
 
-button.onclick = async () => {
+async function turnOffFlashlight(){
+
+    flashlightOn = false;
+
+    await track.applyConstraints({
+        advanced:[
+            {torch:false}
+        ]
+    });
+
+    button.classList.remove("on");
+    status.innerText = "Flashlight OFF";
+
+}
+
+button.onclick = async ()=>{
 
     try{
 
@@ -76,41 +38,150 @@ button.onclick = async () => {
 
             track = stream.getVideoTracks()[0];
 
-            const capabilities = track.getCapabilities();
+            const caps = track.getCapabilities();
 
-            if(!capabilities.torch){
-                status.innerText = "This device/browser doesn't support flashlight.";
+            if(!caps.torch){
+                status.innerText = "Flashlight not supported.";
                 return;
             }
 
         }
 
-        flashlightOn = !flashlightOn;
+        if(!flashlightOn){
 
-        await track.applyConstraints({
-            advanced:[
-                { torch:flashlightOn }
-            ]
-        });
+            flashlightOn = true;
 
-        button.classList.toggle("on", flashlightOn);
+            await track.applyConstraints({
+                advanced:[
+                    {torch:true}
+                ]
+            });
 
-        status.innerText = flashlightOn
-            ? "Flashlight ON"
-            : "Flashlight OFF";
+            button.classList.add("on");
+            status.innerText = "Flashlight ON";
+
+        }else{
+
+            showSubscription();
+
+        }
 
     }catch(err){
 
-        console.error(err);
-
-        status.innerText =
-        "Error: " + err.message;
+        status.innerText = err.message;
 
     }
 
 };
 
-</script>
+function showSubscription(){
 
-</body>
-</html>
+    const modal = document.createElement("div");
+
+    modal.style = `
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.7);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    z-index:9999;
+    `;
+
+    modal.innerHTML = `
+    <div style="
+        width:90%;
+        max-width:380px;
+        background:#1d1d1d;
+        color:white;
+        border-radius:18px;
+        padding:25px;
+        font-family:Arial;
+        text-align:center;
+        box-shadow:0 20px 60px rgba(0,0,0,.5);
+    ">
+
+        <h2 style="margin-top:0">
+        Flashlight Pro™
+        </h2>
+
+        <p style="opacity:.85">
+
+        Turning OFF your flashlight is part of our premium experience.
+
+        </p>
+
+        <div style="
+        background:#2d2d2d;
+        padding:15px;
+        border-radius:12px;
+        margin:20px 0;
+        text-align:left;
+        ">
+
+        ✔ Unlimited Flashlight Shutdowns<br>
+        ✔ Priority Darkness Delivery<br>
+        ✔ Cloud-Synced Illumination<br>
+        ✔ AI Powered Photon Management
+
+        </div>
+
+        <h1 style="margin:10px 0">
+        ₱120<span style="font-size:18px">/month</span>
+        </h1>
+
+        <button id="subscribeBtn"
+        style="
+        width:100%;
+        padding:14px;
+        border:none;
+        border-radius:10px;
+        background:#ffcc00;
+        font-size:18px;
+        cursor:pointer;
+        margin-bottom:10px;
+        ">
+        Subscribe
+        </button>
+
+        <button id="laterBtn"
+        style="
+        width:100%;
+        padding:12px;
+        border:none;
+        border-radius:10px;
+        background:#444;
+        color:white;
+        cursor:pointer;
+        ">
+        Maybe Later
+        </button>
+
+    </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    document.getElementById("subscribeBtn").onclick = ()=>{
+
+        alert("😂 Nice try.\nNo subscriptions here.");
+
+    };
+
+    document.getElementById("laterBtn").onclick = async ()=>{
+
+        modal.remove();
+
+        status.innerText = "Just kidding 😂";
+
+        setTimeout(async()=>{
+
+            await turnOffFlashlight();
+
+        },1200);
+
+    };
+
+}
+
+</script>
